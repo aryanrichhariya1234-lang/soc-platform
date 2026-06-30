@@ -1,0 +1,20 @@
+apiVersion: 1
+
+datasources:
+  - name: SOC Postgres
+    type: postgres
+    access: proxy
+    url: postgres:5432
+    database: soc
+    user: soc
+    secureJsonData:
+      password: soc
+    jsonData:
+      sslmode: disable
+      maxOpenConns: 10
+      maxIdleConns: 5
+      connMaxLifetime: 14400
+      postgresVersion: 1600
+      timescaledb: false
+    isDefault: true
+    editable: true

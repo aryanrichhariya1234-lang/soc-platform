@@ -1,0 +1,71 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: soc-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: soc
+      POSTGRES_PASSWORD: soc
+      POSTGRES_DB: soc
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U soc"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  soc-server:
+    build: .
+    container_name: soc-server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgres://soc:soc@postgres:5432/soc?sslmode=disable"
+      AUTH_LOG_PATH: "/var/log/auth.log"
+      NGINX_LOG_PATH: "/var/log/nginx/access.log"
+      HTTP_PORT: "8080"
+      # Email alerting — disabled by default. Set SMTP_ENABLED=true and fill these
+      # in (e.g. with a Gmail app password, or Mailtrap/SES credentials) to enable.
+      SMTP_ENABLED: "false"
+      SMTP_HOST: "smtp.gmail.com"
+      SMTP_PORT: "587"
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+      SMTP_FROM: "soc-alerts@example.com"
+      ALERT_EMAIL_TO: "you@example.com"
+      ALERT_MIN_SEVERITY: "medium"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./sample-logs/auth.log:/var/log/auth.log:ro
+      - ./sample-logs/access.log:/var/log/nginx/access.log:ro
+      - reports:/data/reports
+
+  grafana:
+    image: grafana/grafana:10.4.2
+    container_name: soc-grafana
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
+
+volumes:
+  pgdata:
+  grafana-data:
+  reports:

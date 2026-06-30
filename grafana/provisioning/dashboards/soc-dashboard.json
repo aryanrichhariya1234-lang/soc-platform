@@ -1,0 +1,80 @@
+{
+  "title": "SOC - Security Monitoring",
+  "uid": "soc-main-dashboard",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-24h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Alerts by Severity (24h)",
+      "type": "piechart",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "SOC Postgres" },
+      "targets": [
+        {
+          "rawSql": "SELECT severity, COUNT(*) as count FROM alerts WHERE created_at > now() - interval '24 hours' GROUP BY severity",
+          "format": "table",
+          "datasource": { "type": "postgres", "uid": "SOC Postgres" }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Alerts Over Time",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 16, "x": 8, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "SOC Postgres" },
+      "targets": [
+        {
+          "rawSql": "SELECT date_trunc('minute', created_at) as time, COUNT(*) as alerts FROM alerts WHERE $__timeFilter(created_at) GROUP BY 1 ORDER BY 1",
+          "format": "time_series",
+          "datasource": { "type": "postgres", "uid": "SOC Postgres" }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Top Source IPs (Failed Logins)",
+      "type": "bargauge",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "datasource": { "type": "postgres", "uid": "SOC Postgres" },
+      "targets": [
+        {
+          "rawSql": "SELECT ip, COUNT(*) as failures FROM log_events WHERE status='failure' AND source='auth' AND timestamp > now() - interval '24 hours' GROUP BY ip ORDER BY failures DESC LIMIT 10",
+          "format": "table",
+          "datasource": { "type": "postgres", "uid": "SOC Postgres" }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "HTTP Status Code Distribution",
+      "type": "barchart",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "datasource": { "type": "postgres", "uid": "SOC Postgres" },
+      "targets": [
+        {
+          "rawSql": "SELECT status_code::text, COUNT(*) as requests FROM log_events WHERE source='nginx' AND timestamp > now() - interval '24 hours' GROUP BY status_code ORDER BY status_code",
+          "format": "table",
+          "datasource": { "type": "postgres", "uid": "SOC Postgres" }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Recent Alerts",
+      "type": "table",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 16 },
+      "datasource": { "type": "postgres", "uid": "SOC Postgres" },
+      "targets": [
+        {
+          "rawSql": "SELECT created_at as \"Time\", severity as \"Severity\", rule_name as \"Rule\", title as \"Title\", ip as \"IP\", user_name as \"User\", count as \"Count\" FROM alerts ORDER BY created_at DESC LIMIT 100",
+          "format": "table",
+          "datasource": { "type": "postgres", "uid": "SOC Postgres" }
+        }
+      ]
+    }
+  ]
+}
